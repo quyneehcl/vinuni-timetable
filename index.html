@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -64,18 +64,6 @@
     color: #fff;
     border-radius: var(--radius) var(--radius) 0 0;
   }
-  .sidebar-header h1 {
-    font-size: 19px;
-    margin: 0 0 3px 0;
-    font-weight: 700;
-    letter-spacing: -0.2px;
-  }
-  .sidebar-header p {
-    font-size: 12.5px;
-    color: rgba(255,255,255,0.85);
-    margin: 0 0 14px 0;
-    font-weight: 500;
-  }
   .brand-row {
     display: flex;
     align-items: center;
@@ -87,6 +75,18 @@
     height: 26px;
     flex-shrink: 0;
     filter: drop-shadow(0 1px 2px rgba(0,0,0,0.25));
+  }
+  .sidebar-header h1 {
+    font-size: 19px;
+    margin: 0 0 3px 0;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+  .sidebar-header p {
+    font-size: 12.5px;
+    color: rgba(255,255,255,0.85);
+    margin: 0 0 14px 0;
+    font-weight: 500;
   }
   .search-box {
     width: 100%;
@@ -231,7 +231,7 @@
   .toolbar .actions button:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-bg); }
   .conflict-banner {
     display: none;
-    background: linear-gradient(90deg, var(--danger-bg), #FDEDEA); 
+    background: linear-gradient(90deg, var(--danger-bg), #FDEDEA);
     color: #A81F1F;
     padding: 12px 24px;
     font-size: 13px;
@@ -239,6 +239,64 @@
     border-bottom: 1px solid #F5C4C4;
   }
   .conflict-banner.show { display: block; }
+
+  /* ---- Selected courses summary panel ---- */
+  .selected-panel {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-soft);
+  }
+  .selected-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .selected-panel-head h3 {
+    font-size: 12.5px;
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .selected-panel-empty {
+    font-size: 12.5px;
+    color: var(--muted);
+    font-style: italic;
+  }
+  .selected-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sel-chip {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-left: 5px solid var(--accent);
+    border-radius: 10px;
+    padding: 7px 8px 7px 11px;
+    font-size: 12px;
+    box-shadow: var(--shadow);
+  }
+  .sel-chip .sc-info { display: flex; flex-direction: column; gap: 1px; }
+  .sel-chip .sc-code { font-weight: 700; font-family: 'Outfit', sans-serif; color: var(--text); }
+  .sel-chip .sc-time { color: var(--muted); font-size: 10.5px; }
+  .sel-chip .sc-remove {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 6px;
+  }
+  .sel-chip .sc-remove:hover { background: var(--danger-bg); color: var(--danger); }
+
   .grid-wrap {
     flex: 1;
     overflow: auto;
@@ -395,10 +453,15 @@
         <button id="clearBtn">🗑️ Clear all</button>
       </div>
     </div>
+    <div class="selected-panel">
+      <div class="selected-panel-head">
+        <h3>Your Selected Courses</h3>
+      </div>
+      <div id="selectedChips"></div>
+    </div>
     <div class="conflict-banner" id="conflictBanner"></div>
     <div class="grid-wrap">
       <div id="timetableContainer"></div>
-      <div id="noScheduleContainer"></div>
     </div>
   </div>
 </div>
@@ -422,6 +485,9 @@ COURSES.forEach(c => {
   grouped[c.code].sections.push(c);
 });
 const codes = Object.keys(grouped).sort();
+
+const colorMap = {};
+codes.forEach((code, idx) => { colorMap[code] = PALETTE[idx % PALETTE.length]; });
 
 let selected = {};
 
@@ -471,7 +537,7 @@ function renderCourseList(filter) {
         <div class="sec-time">${timeStr}</div>
         <div class="sec-faculty">${c.faculty}</div>
       `;
-      row.onclick = () => toggleSection(c, row, groupEl);
+      row.onclick = () => toggleSection(c);
       secWrap.appendChild(row);
     });
     groupEl.appendChild(secWrap);
@@ -480,14 +546,12 @@ function renderCourseList(filter) {
   document.getElementById('courseCount').textContent = shown + ' / ' + codes.length + ' courses';
 }
 
-function toggleSection(c, rowEl, groupEl) {
+function toggleSection(c) {
   const key = sectionKey(c);
   if (selected[key]) {
     delete selected[key];
-    rowEl.classList.remove('selected');
   } else {
     selected[key] = c;
-    rowEl.classList.add('selected');
   }
   render();
 }
@@ -515,8 +579,8 @@ function computeConflicts() {
 
 function render() {
   renderCourseList(document.getElementById('searchBox').value);
+  renderSelectedPanel();
   renderTimetable();
-  renderNoSchedule();
   renderStats();
 }
 
@@ -525,6 +589,43 @@ function renderStats() {
   const totalCredits = items.reduce((sum,c) => sum + (c.credits||0), 0);
   document.getElementById('statsLine').textContent = items.length + ' section(s) selected';
   document.getElementById('creditTotal').textContent = items.length ? totalCredits.toFixed(1) + ' credits' : '';
+}
+
+function renderSelectedPanel() {
+  const container = document.getElementById('selectedChips');
+  const { conflictKeys } = computeConflicts();
+  const items = Object.values(selected).sort((a,b) => a.code.localeCompare(b.code) || a.section.localeCompare(b.section));
+
+  if (items.length === 0) {
+    container.innerHTML = '<div class="selected-panel-empty">Nothing selected yet — pick sections from the list on the left.</div>';
+    return;
+  }
+
+  let html = '<div class="selected-chips">';
+  items.forEach(c => {
+    const hasSchedule = c.schedule && c.schedule.length > 0;
+    const timeStr = hasSchedule
+      ? c.schedule.map(s => `${DAY_LABELS[s.day]} ${s.start_str}-${s.end_str}`).join(' · ')
+      : 'No fixed schedule';
+    const isConflict = conflictKeys.has(sectionKey(c));
+    const borderColor = isConflict ? 'var(--danger)' : colorMap[c.code];
+    html += `<div class="sel-chip" style="border-left-color:${borderColor};">
+      <div class="sc-info">
+        <span class="sc-code">${c.code} · ${c.section}</span>
+        <span class="sc-time">${timeStr}</span>
+      </div>
+      <button class="sc-remove" data-key="${sectionKey(c)}" title="Remove">✕</button>
+    </div>`;
+  });
+  html += '</div>';
+  container.innerHTML = html;
+
+  container.querySelectorAll('.sc-remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      delete selected[btn.dataset.key];
+      render();
+    });
+  });
 }
 
 function renderTimetable() {
@@ -543,6 +644,7 @@ function renderTimetable() {
   }
 
   const items = Object.values(selected).filter(c => c.schedule && c.schedule.length > 0);
+  const noScheduleItems = Object.values(selected).filter(c => !c.schedule || c.schedule.length === 0);
 
   if (Object.values(selected).length === 0) {
     container.innerHTML = '<div class="empty-state"><div class="emoji">🗓️</div>Select courses from the list on the left<br>to start building your timetable</div>';
@@ -550,12 +652,6 @@ function renderTimetable() {
   }
 
   const totalRows = (END_MIN - START_MIN) / ROW_MIN;
-
-  // assign colors by code, stable order
-  const colorMap = {};
-  Object.keys(grouped).sort().forEach((code, idx) => {
-    colorMap[code] = PALETTE[idx % PALETTE.length];
-  });
 
   let html = '<div class="timetable">';
   html += '<div class="tt-cell tt-head"></div>';
@@ -588,18 +684,15 @@ function renderTimetable() {
   });
 
   html += '</div>';
-  container.innerHTML = html;
-}
 
-function renderNoSchedule() {
-  const container = document.getElementById('noScheduleContainer');
-  const items = Object.values(selected).filter(c => !c.schedule || c.schedule.length === 0);
-  if (items.length === 0) { container.innerHTML = ''; return; }
-  let html = '<div class="no-schedule-list"><h3>Courses without a fixed schedule</h3>';
-  items.forEach(c => {
-    html += `<span class="ns-chip">${c.code} · ${c.section}</span>`;
-  });
-  html += '</div>';
+  if (noScheduleItems.length > 0) {
+    html += '<div class="no-schedule-list"><h3>Courses without a fixed schedule</h3>';
+    noScheduleItems.forEach(c => {
+      html += `<span class="ns-chip">${c.code} · ${c.section}</span>`;
+    });
+    html += '</div>';
+  }
+
   container.innerHTML = html;
 }
 
