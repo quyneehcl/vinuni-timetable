@@ -686,7 +686,7 @@ function renderTimetable() {
         const height = ((s.end - s.start)/ROW_MIN) * ROW_HEIGHT;
         const isConflict = conflictKeys.has(sectionKey(c));
         html += `<div class="course-block${isConflict ? ' conflict' : ''}" style="top:${top}px; height:${Math.max(height,20)}px; background:${colorMap[c.code]};" title="${c.code} - ${c.name}\n${c.section}\n${s.start_str}-${s.end_str}">
-          <span class="cb-code">${c.code}</span>
+          <span class="cb-code">${c.code} · ${c.section}</span>
           <span class="cb-name">${c.name}</span>
           <span class="cb-time">${s.start_str}-${s.end_str}</span>
         </div>`;
