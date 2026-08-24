@@ -364,6 +364,17 @@
   }
   .course-block:hover { transform: scale(1.02); box-shadow: 0 4px 12px rgba(0,0,0,0.22); z-index: 5; }
   .course-block .cb-code { font-weight: 700; display:block; font-family: 'Outfit', sans-serif; letter-spacing: 0.2px; }
+  .course-block .cb-name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 9.5px;
+    font-weight: 500;
+    opacity: 0.95;
+    line-height: 1.2;
+    margin: 1px 0 2px 0;
+  }
   .course-block .cb-time { opacity: 0.9; font-size: 10px; }
   .course-block.conflict {
     border: 2.5px solid var(--danger);
@@ -676,6 +687,7 @@ function renderTimetable() {
         const isConflict = conflictKeys.has(sectionKey(c));
         html += `<div class="course-block${isConflict ? ' conflict' : ''}" style="top:${top}px; height:${Math.max(height,20)}px; background:${colorMap[c.code]};" title="${c.code} - ${c.name}\n${c.section}\n${s.start_str}-${s.end_str}">
           <span class="cb-code">${c.code}</span>
+          <span class="cb-name">${c.name}</span>
           <span class="cb-time">${s.start_str}-${s.end_str}</span>
         </div>`;
       });
